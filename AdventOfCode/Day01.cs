@@ -19,5 +19,13 @@ public class Day01 : BaseDay
         return new (res.ToString());
     }
 
-    public override ValueTask<string> Solve_2() => new($"Solution to {ClassPrefix} {CalculateIndex()}, part 2");
+    public override ValueTask<string> Solve_2()
+    {
+        var res = _input
+            .GroupBy(x => x)
+            .OrderBy(x => x.Count())
+            .Take(3)
+            .Aggregate(1, (x, y) => x * y.Key);
+        return new(res.ToString());
+    }
 }
