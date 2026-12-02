@@ -30,15 +30,7 @@ internal class Day02 : BaseDay
         foreach (char step in _input)
         {
             int destination = _map[step];
-            if (destination <= position)
-            {
-                distance += _map.Keys.Count - position + destination;
-            }
-            else
-            {
-                distance += destination - position;
-            }
-
+            distance += getDistance(destination, position);
             position = destination;
         }
 
@@ -47,6 +39,53 @@ internal class Day02 : BaseDay
 
     public override ValueTask<string> Solve_2()
     {
-        return new ValueTask<string>("");
+        Dictionary<int, int> instructions = _input
+            .GroupBy(x => x)
+            .ToDictionary(g => _map[g.Key], g => g.Count());
+
+        Dictionary<int, List<int>> distances = new Dictionary<int, List<int>>();
+        for (int i = 0; i < _map.Keys.Count; ++i)
+        {
+            distances[i] = new List<int>();
+            for (int j = i; j >= 0; --j)
+            {
+                distances[i].Add(j);
+            }
+            for (int j = _map.Keys.Count-1; j > i; --j)
+            {
+                distances[i].Add(j);
+            }
+        }
+
+        int distance = 0;
+        int position = 0;
+
+        for (int i = 0; i < _input.Length; ++i)
+        {
+            foreach (int d in distances[position])
+            {
+                if (instructions.ContainsKey(d) && instructions[d] > 0)
+                {
+                    distance += getDistance(d, position);
+                    position = d;
+                    instructions[d] -= 1;
+                    break;
+                }
+            }
+        }
+
+        return new ValueTask<string>(distance.ToString());
+    }
+
+    private int getDistance(int destination, int position)
+    { 
+        if (destination <= position)
+        {
+            return _map.Keys.Count - position + destination;
+        }
+        else
+        {
+            return destination - position;
+        }
     }
 }
