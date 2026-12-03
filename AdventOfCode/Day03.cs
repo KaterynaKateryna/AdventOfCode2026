@@ -20,10 +20,13 @@ internal class Day03 : BaseDay
         {
             for (int j = 0; j < _input[i].Length; ++j)
             {
-                for (int k = 1; k < _input[i].Length - j; ++k)
+                if (_input[i][j] == '#')
                 {
-                    bool square = isSquare(i, j, 0, k);
-                    result += square ? 1 : 0;
+                    for (int k = 1; k < _input[i].Length - j; ++k)
+                    {
+                        bool square = isSquare(i, j, 0, k);
+                        result += square ? 1 : 0;
+                    }
                 }
             }
         }
