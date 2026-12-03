@@ -22,7 +22,7 @@ internal class Day03 : BaseDay
             {
                 for (int k = 1; k < _input[i].Length - j; ++k)
                 {
-                    bool square = isSquare(i, j, k);
+                    bool square = isSquare(i, j, 0, k);
                     result += square ? 1 : 0;
                 }
             }
@@ -53,28 +53,6 @@ internal class Day03 : BaseDay
         }
 
         return new ValueTask<string>(result.ToString());
-    }
-
-    private bool isSquare(int i, int j, int size)
-    {
-        if (_input[i][j] == '.')
-        {
-            return false;
-        }
-        if (i + size >= _input.Length || _input[i + size][j] == '.')
-        {
-            return false;
-        }
-        if (j + size >= _input[i].Length || _input[i][j + size] == '.')
-        {
-            return false;
-        }
-        if (_input[i + size][j + size] == '.')
-        {
-            return false;
-        }
-
-        return true;
     }
 
     private bool isSquare(int i, int j, int xTransform, int yTransform)
