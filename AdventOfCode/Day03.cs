@@ -33,7 +33,23 @@ internal class Day03 : BaseDay
 
     public override ValueTask<string> Solve_2()
     {
-        return new ValueTask<string>("");
+        int result = 0;
+        for (int i = 0; i < _input.Length; ++i)
+        {
+            for (int j = 0; j < _input[i].Length; ++j)
+            {
+                for (int k = 0; k < _input.Length - i; ++k)
+                {
+                    for (int l = 1; l < _input[i].Length - j; ++l)
+                    {
+                        bool square = isSquare(i, j, k, l);
+                        result += square ? 1 : 0;
+                    }
+                }
+            }
+        }
+
+        return new ValueTask<string>(result.ToString());
     }
 
     private bool isSquare(int i, int j, int size)
@@ -51,6 +67,36 @@ internal class Day03 : BaseDay
             return false;
         }
         if (_input[i + size][j + size] == '.')
+        {
+            return false;
+        }
+
+        return true;
+    }
+
+    private bool isSquare(int i, int j, int xTransform, int yTransform)
+    {
+        if (_input[i][j] == '.')
+        {
+            return false;
+        }
+        if (i + xTransform >= _input.Length 
+            || j + yTransform >= _input[i].Length 
+            || _input[i + xTransform][j + yTransform] == '.'
+        )
+        {
+            return false;
+        }
+        if (i + yTransform >= _input.Length
+            || j - xTransform < 0
+            || _input[i + yTransform][j - xTransform] == '.')
+        {
+            return false;
+        }
+        if (i + xTransform + yTransform >= _input.Length
+            || j - xTransform + yTransform >= _input[i].Length
+            || j - xTransform + yTransform < 0
+            || _input[i + xTransform + yTransform][j - xTransform + yTransform] == '.')
         {
             return false;
         }
