@@ -38,12 +38,15 @@ internal class Day03 : BaseDay
         {
             for (int j = 0; j < _input[i].Length; ++j)
             {
-                for (int k = 0; k < _input.Length - i; ++k)
+                if (_input[i][j] == '#') // optimization :)
                 {
-                    for (int l = 1; l < _input[i].Length - j; ++l)
+                    for (int k = 0; k < _input.Length - i; ++k)
                     {
-                        bool square = isSquare(i, j, k, l);
-                        result += square ? 1 : 0;
+                        for (int l = 1; l < _input[i].Length - j; ++l)
+                        {
+                            bool square = isSquare(i, j, k, l);
+                            result += square ? 1 : 0;
+                        }
                     }
                 }
             }
