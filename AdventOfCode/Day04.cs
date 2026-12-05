@@ -21,7 +21,9 @@ internal class Day04 : BaseDay
 
     public override ValueTask<string> Solve_2()
     {
-        return new ValueTask<string>("");
+        string barcode = _input.Aggregate("", (x, y) => x + y);
+        int result = GetInstructions(barcode);
+        return new ValueTask<string>(result.ToString());
     }
 
     private int GetInstructions(string barcode)
