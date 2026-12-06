@@ -152,27 +152,29 @@ internal class Day06 : BaseDay
         int iExpectedDiffThreeToTwo = twoExpectedI - threeExpectedI;
         int jExpectedDiffThreeToTwo = twoExpectedJ - threeExpectedJ;
 
-
-        int targetI = -1, targetJ = -1;
-        int oneI = -1, oneJ = -1;
-
         bool correctRotation = false;
         int rotations = 0;
+
+        (int oneI, int oneJ) = GetCoordinates(grid, 1);
+        (int twoI, int twoJ) = GetCoordinates(grid, 2);
+        (int threeI, int threeJ) = GetCoordinates(grid, 3);
+        (int targetI, int targetJ) = GetCoordinates(grid, 2026);
 
         for (int i = 0; i < 2; ++i)
         {
             if (i == 1)
             {
-                grid = MirrorHorizontally(grid);
+                (oneI, oneJ) = MirrorHorizontally(gridSideLength, oneI, oneJ);
+                (twoI, twoJ) = MirrorHorizontally(gridSideLength, twoI, twoJ);
+                (threeI, threeJ) = MirrorHorizontally(gridSideLength, threeI, threeJ);
+                (targetI, targetJ) = MirrorHorizontally(gridSideLength, targetI, targetJ);
             }
             do
             {
-                grid = Rotate90Degrees(grid);
-
-                (oneI, oneJ) = GetCoordinates(grid, 1);
-                (int twoI, int twoJ) = GetCoordinates(grid, 2);
-                (int threeI, int threeJ) = GetCoordinates(grid, 3);
-                (targetI, targetJ) = GetCoordinates(grid, 2026);
+                (oneI, oneJ) = Rotate90Degrees(gridSideLength, oneI, oneJ);
+                (twoI, twoJ) = Rotate90Degrees(gridSideLength, twoI, twoJ);
+                (threeI, threeJ) = Rotate90Degrees(gridSideLength, threeI, threeJ);
+                (targetI, targetJ) = Rotate90Degrees(gridSideLength, targetI, targetJ);
 
                 int iDiffOneToTwo = twoI - oneI;
                 int jDiffOneToTwo = twoJ - oneJ;
@@ -263,51 +265,13 @@ internal class Day06 : BaseDay
         return graph;
     }
 
-    private int[,] Rotate90Degrees(int[,] grid)
+    private (int i, int j) Rotate90Degrees(int size, int i, int j)
     {
-        int[,] result = new int[grid.GetLength(0), grid.GetLength(1)];
-        for (int i = 0; i < grid.GetLength(0); ++i)
-        {
-            for (int j = 0; j < grid.GetLength(1); ++j)
-            {
-                result[i, j] = grid[j, i];
-            }
-        }
-
-        for (int i = 0; i < grid.GetLength(0); ++i)
-        {
-            for (int j = 0; j < grid.GetLength(1) / 2; ++j)
-            {
-                int temp = result[i, j];
-                result[i, j] = result[i, grid.GetLength(1) - j - 1];
-                result[i, grid.GetLength(1) - j - 1] = temp;
-            }
-        }
-
-        return result;
+        return (size - j, i);
     }
 
-    private int[,] MirrorHorizontally(int[,] grid)
+    private (int i, int j) MirrorHorizontally(int size, int i, int j)
     {
-        int[,] result = new int[grid.GetLength(0), grid.GetLength(1)];
-        for (int i = 0; i < grid.GetLength(0); ++i)
-        {
-            for (int j = 0; j < grid.GetLength(1); ++j)
-            {
-                result[i, j] = grid[i, j];
-            }
-        }
-
-        for (int i = 0; i < grid.GetLength(0); ++i)
-        {
-            for (int j = 0; j < grid.GetLength(1) / 2; ++j)
-            {
-                int temp = result[i, j];
-                result[i, j] = result[i, grid.GetLength(1) - j - 1];
-                result[i, grid.GetLength(1) - j - 1] = temp;
-            }
-        }
-
-        return result;
+        return (i, size - j);
     }
 }
