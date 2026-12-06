@@ -37,7 +37,26 @@ internal class Day05 : BaseDay
 
     public override ValueTask<string> Solve_2()
     {
-        return new ValueTask<string>();
+        HashSet<int> visitedNumbers = new HashSet<int>();
+        Queue<int> numbersToVisit = new Queue<int>();
+        numbersToVisit.Enqueue(0);
+
+        while (numbersToVisit.TryDequeue(out int toVisit))
+        {
+            foreach (Operation button in _buttons)
+            {
+                int newToVisit = button.Press(toVisit);
+                if (!visitedNumbers.Contains(newToVisit) && newToVisit < 10000)
+                {
+                    numbersToVisit.Enqueue(newToVisit);
+                }
+            }
+            visitedNumbers.Add(toVisit);
+        }
+
+        int result = visitedNumbers.Sum();
+
+        return new ValueTask<string>(result.ToString());
     }
 
     
