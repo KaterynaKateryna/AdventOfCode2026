@@ -46,7 +46,7 @@ internal class Day05 : BaseDay
             foreach (Operation button in _buttons)
             {
                 int newToVisit = button.Press(toVisit);
-                if (!visitedNumbers.Contains(newToVisit) && newToVisit < 10000)
+                if (newToVisit < 10000 && !visitedNumbers.Contains(newToVisit) && !numbersToVisit.Contains(newToVisit))
                 {
                     numbersToVisit.Enqueue(newToVisit);
                 }
