@@ -16,45 +16,66 @@ internal class Day07 : BaseDay
         var dictionary = _input.Select(Direction.Parse).GroupBy(x => x.Location).ToDictionary(x => x.Key, y => y.ToList());
         Direction shovel = dictionary["SHOVEL"].First();
 
-        Coordinates result = GetCoordinates(shovel, dictionary);
+        Coordinates result = GetCoordinates(new List<Direction> { shovel }, dictionary);
 
         return new ValueTask<string>($"{result.X},{result.Y}");
     }
 
     public override ValueTask<string> Solve_2()
     {
-        return new ValueTask<string>("");
+        var dictionary = _input.Select(Direction.Parse).GroupBy(x => x.Location).ToDictionary(x => x.Key, y => y.ToList());
+        Direction x = dictionary["X"].First();
+
+        Coordinates result = GetCoordinates(new List<Direction> { x }, dictionary);
+
+        return new ValueTask<string>($"{result.X},{result.Y}");
     }
 
-    private Coordinates GetCoordinates(Direction node, Dictionary<string, List<Direction>> nodes)
-    { 
-        if (node.Position != null || node.Type == DirectionType.Coordinates)
+    private Coordinates GetCoordinates(List<Direction> nodeDirections, Dictionary<string, List<Direction>> nodes)
+    {
+        foreach (Direction node in nodeDirections)
         {
-            return node.Position;
+            if (node.Position != null || node.Type == DirectionType.Coordinates)
+            {
+                return node.Position;
+            }
+
+            if (node.Type == DirectionType.Offset)
+            {
+                if (!nodes.ContainsKey(node.From))
+                {
+                    continue;
+                }
+                Coordinates position = GetCoordinates(nodes[node.From], nodes);
+                node.Position = new Coordinates(position.X + node.X, position.Y + node.Y);
+                return node.Position;
+            }
+
+            if (node.Type == DirectionType.Between)
+            {
+                if (!nodes.ContainsKey(node.From))
+                {
+                    continue;
+                }
+                if (!nodes.ContainsKey(node.To))
+                {
+                    continue;
+                }
+
+                Coordinates positionFrom = GetCoordinates(nodes[node.From], nodes);
+                Coordinates positionTo = GetCoordinates(nodes[node.To], nodes);
+
+                int newX = positionFrom.X > positionTo.X ? positionTo.X + (positionFrom.X - positionTo.X) / 2
+                    : positionFrom.X + (positionTo.X - positionFrom.X) / 2;
+                int newY = positionFrom.Y > positionTo.Y ? positionTo.Y + (positionFrom.Y - positionTo.Y) / 2
+                    : positionFrom.Y + (positionTo.Y - positionFrom.Y) / 2;
+
+                node.Position = new Coordinates(newX, newY);
+                return node.Position;
+            }
         }
 
-        if (node.Type == DirectionType.Offset)
-        {
-            Coordinates position = GetCoordinates(nodes[node.From].First(), nodes);
-            node.Position = new Coordinates(position.X + node.X, position.Y + node.Y);
-            return node.Position;
-        }
-
-        if (node.Type == DirectionType.Between)
-        {
-            Coordinates positionFrom = GetCoordinates(nodes[node.From].First(), nodes);
-            Coordinates positionTo = GetCoordinates(nodes[node.To].First(), nodes);
-
-            int newX = positionFrom.X > positionTo.X ? positionTo.X + (positionFrom.X - positionTo.X) / 2
-                : positionFrom.X + (positionTo.X - positionFrom.X) / 2;
-            int newY = positionFrom.Y > positionTo.Y ? positionTo.Y + (positionFrom.Y - positionTo.Y) / 2
-                : positionFrom.Y + (positionTo.Y - positionFrom.Y) / 2;
-
-            node.Position = new Coordinates(newX, newY);
-            return node.Position;
-        }
-
-        throw new ArgumentException("unsupported direction type");
+        throw new InvalidOperationException("coordinates not found");
     }
 }
 
