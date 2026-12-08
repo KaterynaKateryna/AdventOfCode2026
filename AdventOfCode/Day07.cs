@@ -13,57 +13,147 @@ internal class Day07 : BaseDay
 
     public override ValueTask<string> Solve_1()
     {
-        var dictionary = _input.Select(Direction.Parse).GroupBy(x => x.Location).ToDictionary(x => x.Key, y => y.ToList());
-        Direction shovel = dictionary["SHOVEL"].First();
+        var dictionary = _input.Select(Direction.Parse).GroupBy(x => x.Location)
+            .ToDictionary(x => x.Key, y => new Node(y.First().Location, null, y.ToList()));
+        Node shovel = dictionary["SHOVEL"];
 
-        Coordinates result = GetCoordinates(new List<Direction> { shovel }, dictionary);
+        Coordinates result = GetCoordinates(shovel, dictionary, new Stack<string>());
 
         return new ValueTask<string>($"{result.X},{result.Y}");
     }
 
     public override ValueTask<string> Solve_2()
     {
-        var dictionary = _input.Select(Direction.Parse).GroupBy(x => x.Location).ToDictionary(x => x.Key, y => y.ToList());
-        Direction x = dictionary["X"].First();
+        var dictionary = _input.Select(Direction.Parse).GroupBy(x => x.Location)
+            .ToDictionary(x => x.Key, y => new Node(y.First().Location, null, y.ToList()));
 
-        Coordinates result = GetCoordinates(new List<Direction> { x }, dictionary);
+        var offsets = dictionary.Values.SelectMany(x => x.Directions.Where(y => y.Type == DirectionType.Offset)).ToList();
+        foreach (var offset in offsets)
+        {
+            var mirrorOffset = new Direction(
+                $"{offset.From} is {-offset.X},{-offset.Y} from {offset.Location}",
+                offset.From,
+                DirectionType.Offset,
+                -offset.X,
+                -offset.Y,
+                offset.Location,
+                null
+            );
 
-        return new ValueTask<string>($"{result.X},{result.Y}");
+            if (!dictionary.ContainsKey(mirrorOffset.Location))
+            {
+                dictionary[mirrorOffset.Location] = new Node(mirrorOffset.Location, null, new List<Direction> { mirrorOffset });
+            }
+            else
+            {
+                dictionary[mirrorOffset.Location].Directions.Add(mirrorOffset);
+            }
+        }
+
+        var betweens = dictionary.Values.SelectMany(x => x.Directions.Where(y => y.Type == DirectionType.Between)).ToList();
+        foreach (var between in betweens)
+        {
+
+            var nextInLineA = new Direction(
+                $"{between.From} is next in Line after {between.To} and {between.Location}",
+                between.From,
+                DirectionType.NextInLine,
+                0,
+                0,
+                between.To,
+                between.Location
+            );
+
+            if (!dictionary.ContainsKey(nextInLineA.Location))
+            {
+                dictionary[nextInLineA.Location] = new Node(nextInLineA.Location, null, new List<Direction> { nextInLineA });
+            }
+            else
+            {
+                dictionary[nextInLineA.Location].Directions.Add(nextInLineA);
+            }
+
+            var nextInLineB = new Direction(
+                $"{between.To} is next in Line after {between.From} and {between.Location}",
+                between.To,
+                DirectionType.NextInLine,
+                0,
+                0,
+                between.From,
+                between.Location
+            );
+
+            if (!dictionary.ContainsKey(nextInLineB.Location))
+            {
+                dictionary[nextInLineB.Location] = new Node(nextInLineB.Location, null, new List<Direction> { nextInLineB }); ;
+            }
+            else
+            {
+                dictionary[nextInLineB.Location].Directions.Add(nextInLineB);
+            }
+        }
+
+
+        Node x = dictionary["X"];
+
+        var visited = new Stack<string>();
+        Coordinates result = GetCoordinates(x, dictionary, visited);
+
+        return new ValueTask<string>(result == null ? "not found" : $"{result.X},{result.Y}");
     }
 
-    private Coordinates GetCoordinates(List<Direction> nodeDirections, Dictionary<string, List<Direction>> nodes)
+    private Coordinates GetCoordinates(Node node, Dictionary<string, Node> nodes, Stack<string> visited)
     {
-        foreach (Direction node in nodeDirections)
+        if (node.Position != null)
         {
-            if (node.Position != null || node.Type == DirectionType.Coordinates)
+            return node.Position;
+        }
+
+        foreach (Direction dir in node.Directions)
+        {
+            if (visited.Contains(dir.RawInput))
             {
+                continue;
+            }
+
+            visited.Push(dir.RawInput);
+
+            if (dir.Type == DirectionType.Coordinates)
+            {
+                node.Position = new Coordinates(dir.X, dir.Y);
                 return node.Position;
             }
 
-            if (node.Type == DirectionType.Offset)
+            if (dir.Type == DirectionType.Offset)
             {
-                if (!nodes.ContainsKey(node.From))
+                if (!nodes.ContainsKey(dir.From))
                 {
                     continue;
                 }
-                Coordinates position = GetCoordinates(nodes[node.From], nodes);
-                node.Position = new Coordinates(position.X + node.X, position.Y + node.Y);
+              
+                Coordinates position = GetCoordinates(nodes[dir.From], nodes, visited);
+                if (position == null)
+                {
+                    continue;
+                }
+                node.Position = new Coordinates(position.X + dir.X, position.Y + dir.Y);
                 return node.Position;
             }
 
-            if (node.Type == DirectionType.Between)
+            if (dir.Type == DirectionType.Between)
             {
-                if (!nodes.ContainsKey(node.From))
-                {
-                    continue;
-                }
-                if (!nodes.ContainsKey(node.To))
+                if (!nodes.ContainsKey(dir.From) || !nodes.ContainsKey(dir.To))
                 {
                     continue;
                 }
 
-                Coordinates positionFrom = GetCoordinates(nodes[node.From], nodes);
-                Coordinates positionTo = GetCoordinates(nodes[node.To], nodes);
+                Coordinates positionFrom = GetCoordinates(nodes[dir.From], nodes, visited);
+                Coordinates positionTo = GetCoordinates(nodes[dir.To], nodes, visited);
+
+                if (positionTo == null || positionFrom == null)
+                {
+                    continue;
+                }
 
                 int newX = positionFrom.X > positionTo.X ? positionTo.X + (positionFrom.X - positionTo.X) / 2
                     : positionFrom.X + (positionTo.X - positionFrom.X) / 2;
@@ -73,24 +163,47 @@ internal class Day07 : BaseDay
                 node.Position = new Coordinates(newX, newY);
                 return node.Position;
             }
-        }
 
-        throw new InvalidOperationException("coordinates not found");
+            if (dir.Type == DirectionType.NextInLine)
+            {
+                if (!nodes.ContainsKey(dir.From) || !nodes.ContainsKey(dir.To))
+                {
+                    continue;
+                }
+
+                Coordinates positionFrom = GetCoordinates(nodes[dir.From], nodes, visited);
+                Coordinates positionTo = GetCoordinates(nodes[dir.To], nodes, visited);
+
+                if (positionTo == null || positionFrom == null)
+                {
+                    continue;
+                }
+
+                node.Position = new Coordinates(positionFrom.X + 2*positionTo.X, positionFrom.Y + 2 * positionTo.Y);
+                return node.Position;
+            }
+
+
+        }
+        return null;
     }
 }
 
+public record Node(string Location, Coordinates Position, List<Direction> Directions)
+{
+    public Coordinates Position { get; set; } = Position;
+}
+
 public record Direction(
+    string RawInput,
     string Location, 
     DirectionType Type, 
     int X, 
     int Y, 
     string From, 
-    string To,
-    Coordinates Position
+    string To
 )
 {
-    public Coordinates Position { get; set; } = Position;
-
     public static Direction Parse(string input)
     {
         string patternCoordinates = "(.+) is at (.+),(.+)";
@@ -101,13 +214,13 @@ public record Direction(
         if (matchCoordinates.Success)
         {
             return new Direction(
+                input,
                 matchCoordinates.Groups[1].Value,
                 DirectionType.Coordinates,
                 int.Parse(matchCoordinates.Groups[2].Value),
                 int.Parse(matchCoordinates.Groups[3].Value),
                 null,
-                null, 
-                new Coordinates(int.Parse(matchCoordinates.Groups[2].Value), int.Parse(matchCoordinates.Groups[3].Value))
+                null
             );
         }
 
@@ -115,12 +228,12 @@ public record Direction(
         if (matchOffset.Success)
         {
             return new Direction(
+                input,
                 matchOffset.Groups[1].Value,
                 DirectionType.Offset,
                 int.Parse(matchOffset.Groups[2].Value),
                 int.Parse(matchOffset.Groups[3].Value),
                 matchOffset.Groups[4].Value,
-                null,
                 null
             );
         }
@@ -129,13 +242,13 @@ public record Direction(
         if (matchBetween.Success)
         {
             return new Direction(
+                input,
                 matchBetween.Groups[1].Value,
                 DirectionType.Between,
                 0,
                 0,
                 matchBetween.Groups[2].Value,
-                matchBetween.Groups[3].Value,
-                null
+                matchBetween.Groups[3].Value
             );
         }
 
@@ -149,5 +262,6 @@ public enum DirectionType
 { 
     Coordinates,
     Offset,
-    Between
+    Between,
+    NextInLine
 }
