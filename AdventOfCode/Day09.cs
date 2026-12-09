@@ -72,24 +72,28 @@ internal class Day09 : BaseDay
         long sum = nodes.Values.Where(x => x.Type == NodeType.Trace).Sum(x => x.PrintCost());
 
         // display 
-        /*for (int i = 0; i < _input.Length; ++i)
+        for (int i = 0; i < _input.Length; ++i)
         {
             for (int j = 0; j < _input[i].Length; ++j)
             {
                 Console.Write(nodes[new Coordinates(j, i)].Value);
             }
             Console.Write("\n");
-        }*/
+        }
 
         return new ValueTask<string>(sum.ToString());
     }
 
     private bool Visit(Direction from, SoftServeNode node, Dictionary<Coordinates, SoftServeNode> nodes, Stack<SoftServeNode> visited)
     {
-        if (visited.Any() && node.Position == visited.Last().Position && nodes.All(x => x.Value.Type != NodeType.Damage))
+        if (visited.Any() && node.Position == visited.Last().Position)
         {
             // success
-            return true;
+            if (nodes.All(x => x.Value.Type != NodeType.Damage))
+            {
+                return true;
+            }
+            return false;
         }
 
         if (node.Type == NodeType.Damage)
@@ -139,11 +143,12 @@ internal class Day09 : BaseDay
                 {
                     return found;
                 }
-            }
-            if (!found)
-            {
-                node.Value = '.';
-                node.Type = NodeType.Damage;
+
+                if (!found)
+                {
+                    node.Value = '.';
+                    node.Type = NodeType.Damage;
+                }
             }
         }
 
@@ -152,22 +157,38 @@ internal class Day09 : BaseDay
             visited.Push(node);
 
             bool found = false;
-            if (node.LeftConnectionStatus == ConnectionStatus.Connected && from != Direction.Left)
+            if (
+                node.LeftConnectionStatus == ConnectionStatus.Connected
+                && node.LeftConnection != null
+                && node.LeftConnection.RightConnectionStatus != ConnectionStatus.Obstructed
+                && from != Direction.Left)
             {
                 SoftServeNode nextNode = nodes[new Coordinates(node.Position.X - 1, node.Position.Y)];
                 found = Visit(Direction.Right, nextNode, nodes, visited);
             }
-            else if (node.TopConnectionStatus == ConnectionStatus.Connected && from != Direction.Top)
+            else if (
+                node.TopConnectionStatus == ConnectionStatus.Connected
+                && node.TopConnection != null
+                && node.TopConnection.BottomConnectionStatus != ConnectionStatus.Obstructed
+                && from != Direction.Top)
             {
                 SoftServeNode nextNode = nodes[new Coordinates(node.Position.X, node.Position.Y - 1)];
                 found = Visit(Direction.Bottom, nextNode, nodes, visited);
             }
-            else if (node.RightConnectionStatus == ConnectionStatus.Connected && from != Direction.Right)
+            else if (
+                node.RightConnectionStatus == ConnectionStatus.Connected
+                && node.RightConnection != null
+                && node.RightConnection.LeftConnectionStatus != ConnectionStatus.Obstructed
+                && from != Direction.Right)
             {
                 SoftServeNode nextNode = nodes[new Coordinates(node.Position.X + 1, node.Position.Y)];
                 found = Visit(Direction.Left, nextNode, nodes, visited);
             }
-            else if (node.BottomConnectionStatus == ConnectionStatus.Connected && from != Direction.Bottom)
+            else if (
+                node.BottomConnectionStatus == ConnectionStatus.Connected
+                && node.BottomConnection != null
+                && node.BottomConnection.TopConnectionStatus != ConnectionStatus.Obstructed
+                && from != Direction.Bottom)
             {
                 SoftServeNode nextNode = nodes[new Coordinates(node.Position.X, node.Position.Y + 1)];
                 found = Visit(Direction.Top, nextNode, nodes, visited);
