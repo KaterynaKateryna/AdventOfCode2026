@@ -409,22 +409,12 @@ public class SoftServeNode
 
     public SoftServeNode TopConnection { get; set; }
 
-    public List<SoftServeNode> Connections => new List<SoftServeNode> { LeftConnection, RightConnection, BottomConnection, TopConnection };
-
     public List<ConnectionStatus> SurroundingConnectionStatuses => new List<ConnectionStatus> 
     { 
         LeftConnection?.RightConnectionStatus ?? ConnectionStatus.Obstructed, 
         RightConnection?.LeftConnectionStatus ?? ConnectionStatus.Obstructed, 
         BottomConnection?.TopConnectionStatus ?? ConnectionStatus.Obstructed, 
         TopConnection?.BottomConnectionStatus ?? ConnectionStatus.Obstructed
-    };
-
-    public List<ConnectionStatus> ConnectionStatuses => new List<ConnectionStatus>
-    {
-        LeftConnectionStatus,
-        RightConnectionStatus,
-        TopConnectionStatus,
-        BottomConnectionStatus
     };
 
     public Coordinates Position { get; set; }
