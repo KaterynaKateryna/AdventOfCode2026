@@ -31,11 +31,9 @@ internal class Day08 : BaseDay
 
         Dictionary<long, char> indexedValues = new Dictionary<long, char>();
 
-        long pointer = _seed.Length;
-        for (int i = 1; i < steps; ++i)
-        {
-            pointer += i;
-        }
+        long sum = (steps-1) * steps / 2;
+        long pointer = _seed.Length + sum;
+
         for (long i = steps + steps - 2; i >= steps - 1; --i)
         {
             indexedValues[pointer] = array[i];
