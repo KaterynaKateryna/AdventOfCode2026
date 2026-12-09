@@ -1,8 +1,4 @@
-﻿using System.Diagnostics.Metrics;
-using System.Reflection;
-using System.Text;
-
-namespace AdventOfCode;
+﻿namespace AdventOfCode;
 
 internal class Day08 : BaseDay
 {
@@ -56,7 +52,6 @@ internal class Day08 : BaseDay
         {
             pass += indexedValues[i];
         }
-        //Console.WriteLine(indexedValues.Select(x => x.Value).ToArray());
         return new ValueTask<string>(pass);
     }
 
@@ -80,30 +75,5 @@ internal class Day08 : BaseDay
         }
 
         return str;
-    }
-
-    private ValueTask<string> Solve_old(long start)
-    {
-        long arrayLength = start + _length;
-        char[] str = new char[arrayLength];
-
-        Array.Copy(_seed.ToCharArray(), str, _seed.Length);
-
-        int step = 1;
-        int pointer = _seed.Length;
-        while (pointer < str.Length)
-        {
-            for (int i = step + step - 2; i >= step - 1 && pointer < str.Length; --i)
-            {
-                str[pointer] = str[i];
-                ++pointer;
-            }
-            step++;
-        }
-
-        char[] pass = new char[_length];
-        Array.Copy(str, start - 1, pass, 0, _length);
-
-        return new ValueTask<string>(new string(pass));
     }
 }
