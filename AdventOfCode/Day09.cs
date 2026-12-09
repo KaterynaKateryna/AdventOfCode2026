@@ -89,7 +89,7 @@ internal class Day09 : BaseDay
         if (visited.Any() && node.Position == visited.Last().Position)
         {
             // success
-            if (nodes.All(x => x.Value.Type != NodeType.Damage))
+            if (nodes.All(x => x.Value.Type != NodeType.Damage) && nodes.Count(x => x.Value.Type == NodeType.Trace) == visited.Count())
             {
                 return true;
             }
