@@ -1,7 +1,7 @@
 ﻿using System.Drawing;
 using System.Xml.Linq;
 
-namespace AdventOfCode;
+namespace AdventOfCodeDay09;
 
 internal class Day09 : BaseDay
 {
@@ -47,8 +47,144 @@ internal class Day09 : BaseDay
 
     public override ValueTask<string> Solve_2()
     {
-        return new ValueTask<string>("");
+        Dictionary<Coordinates, SoftServeNode> nodes = BuildGraph();
+        SoftServeNode nextNodeToSolve = null;
+        do
+        {
+            nextNodeToSolve = nodes.Values.FirstOrDefault(x =>
+                x.Type == NodeType.Damage &&
+                (x.SurroundingConnectionStatuses.Count(c => c == ConnectionStatus.Connected) == 2 ||
+                x.SurroundingConnectionStatuses.Count(c => c == ConnectionStatus.Unknown || c == ConnectionStatus.Connected) == 2)
+            );
+            if (nextNodeToSolve != null)
+            {
+                SolveNode(nextNodeToSolve);
+            }
+        }
+        while (nextNodeToSolve != null);
+
+        bool success = Visit(Direction.Left, nodes[new Coordinates(0, 0)], nodes, new Stack<SoftServeNode>());
+        if (!success)
+        {
+            return new ValueTask<string>("error");
+        }
+
+        long sum = nodes.Values.Where(x => x.Type == NodeType.Trace).Sum(x => x.PrintCost());
+
+        // display 
+        /*for (int i = 0; i < _input.Length; ++i)
+        {
+            for (int j = 0; j < _input[i].Length; ++j)
+            {
+                Console.Write(nodes[new Coordinates(j, i)].Value);
+            }
+            Console.Write("\n");
+        }*/
+
+        return new ValueTask<string>(sum.ToString());
     }
+
+    private bool Visit(Direction from, SoftServeNode node, Dictionary<Coordinates, SoftServeNode> nodes, Stack<SoftServeNode> visited)
+    {
+        if (visited.Any() && node.Position == visited.Last().Position && nodes.All(x => x.Value.Type != NodeType.Damage))
+        {
+            // success
+            return true;
+        }
+
+        if (node.Type == NodeType.Damage)
+        {
+            bool found = false;
+            foreach (char trace in _traces)
+            {
+                if (trace == '-' && (from == Direction.Left || from == Direction.Right))
+                {
+                    node.Value = '-';
+                    node.Type = NodeType.Trace;
+                    found = Visit(from, node, nodes, visited);
+                }
+                else if (trace == '|' && (from == Direction.Top || from == Direction.Bottom))
+                {
+                    node.Value = '|';
+                    node.Type = NodeType.Trace;
+                    found = Visit(from, node, nodes, visited);
+                }
+                else if (trace == '7' && (from == Direction.Left || from == Direction.Bottom))
+                {
+                    node.Value = '7';
+                    node.Type = NodeType.Trace;
+                    found = Visit(from, node, nodes, visited);
+                }
+                else if (trace == 'F' && (from == Direction.Right || from == Direction.Bottom))
+                {
+                    node.Value = 'F';
+                    node.Type = NodeType.Trace;
+                    found = Visit(from, node, nodes, visited);
+                }
+                else if (trace == 'J' && (from == Direction.Left || from == Direction.Top))
+                {
+                    node.Value = 'J';
+                    node.Type = NodeType.Trace;
+                    found = Visit(from, node, nodes, visited);
+                }
+                else if (trace == 'L' && (from == Direction.Right || from == Direction.Top))
+                {
+                    node.Value = 'L';
+                    node.Type = NodeType.Trace;
+                    found = Visit(from, node, nodes, visited);
+                }
+
+
+                if (found)
+                {
+                    return found;
+                }
+            }
+            if (!found)
+            {
+                node.Value = '.';
+                node.Type = NodeType.Damage;
+            }
+        }
+
+        if (node.Type == NodeType.Trace)
+        {
+            visited.Push(node);
+
+            bool found = false;
+            if (node.LeftConnectionStatus == ConnectionStatus.Connected && from != Direction.Left)
+            {
+                SoftServeNode nextNode = nodes[new Coordinates(node.Position.X - 1, node.Position.Y)];
+                found = Visit(Direction.Right, nextNode, nodes, visited);
+            }
+            else if (node.TopConnectionStatus == ConnectionStatus.Connected && from != Direction.Top)
+            {
+                SoftServeNode nextNode = nodes[new Coordinates(node.Position.X, node.Position.Y - 1)];
+                found = Visit(Direction.Bottom, nextNode, nodes, visited);
+            }
+            else if (node.RightConnectionStatus == ConnectionStatus.Connected && from != Direction.Right)
+            {
+                SoftServeNode nextNode = nodes[new Coordinates(node.Position.X + 1, node.Position.Y)];
+                found = Visit(Direction.Left, nextNode, nodes, visited);
+            }
+            else if (node.BottomConnectionStatus == ConnectionStatus.Connected && from != Direction.Bottom)
+            {
+                SoftServeNode nextNode = nodes[new Coordinates(node.Position.X, node.Position.Y + 1)];
+                found = Visit(Direction.Top, nextNode, nodes, visited);
+            }
+
+            if (!found)
+            {
+                visited.Pop();
+                return false;
+            }
+            return found;
+        }
+
+        return false;
+    }
+
+    private List<char> _traces = new List<char> { '-', '|', 'L', 'J', 'F', '7' };
 
     private void SolveNode(SoftServeNode node)
     {
@@ -262,6 +398,14 @@ public class SoftServeNode
         TopConnection?.BottomConnectionStatus ?? ConnectionStatus.Obstructed
     };
 
+    public List<ConnectionStatus> ConnectionStatuses => new List<ConnectionStatus>
+    {
+        LeftConnectionStatus,
+        RightConnectionStatus,
+        TopConnectionStatus,
+        BottomConnectionStatus
+    };
+
     public Coordinates Position { get; set; }
 
     public long PrintCost()
@@ -309,3 +453,13 @@ public enum ConnectionStatus
     Obstructed,
     Unknown
 }
+
+public enum Direction
+{ 
+    Left,
+    Right,
+    Top,
+    Bottom
+}
+
+public record Coordinates(int X, int Y);
