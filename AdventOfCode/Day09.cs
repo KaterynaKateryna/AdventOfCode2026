@@ -63,7 +63,7 @@ internal class Day09 : BaseDay
         }
         while (nextNodeToSolve != null);
 
-        bool success = Visit(Direction.Left, nodes[new Coordinates(0, 0)], nodes, new Stack<SoftServeNode>());
+        bool success = Visit2(Direction.Left, nodes[new Coordinates(0, 0)], nodes);
         if (!success)
         {
             return new ValueTask<string>("error");
@@ -202,6 +202,168 @@ internal class Day09 : BaseDay
             return found;
         }
 
+        return false;
+    }
+
+    private bool Visit2(Direction from, SoftServeNode start, Dictionary<Coordinates, SoftServeNode> nodes)
+    {
+        HashSet<SoftServeNode> visited = new HashSet<SoftServeNode>();
+        Stack<(Direction, SoftServeNode)> stack = new Stack<(Direction, SoftServeNode)>();
+        stack.Push((from, start));
+
+        while (stack.Any())
+        {
+            (from, var node) = stack.Pop();
+            if (node.Type == NodeType.Trace)
+            {
+                nodes[node.Position] = node;
+            }
+
+            if (visited.Any() && node.Position == start.Position)
+            {
+                // success
+                if (nodes.All(x => x.Value.Type != NodeType.Damage) && nodes.Count(x => x.Value.Type == NodeType.Trace) == visited.Count())
+                {
+                    return true;
+                }
+                continue;
+            }
+
+            if (node.Type == NodeType.Damage)
+            {
+                foreach (char trace in _traces)
+                {
+                    if (trace == '-' && (from == Direction.Left || from == Direction.Right))
+                    {
+                        stack.Push((from, new SoftServeNode()
+                        {
+                            Value = '-',
+                            Type = NodeType.Trace,
+                            LeftConnection = node.LeftConnection,
+                            RightConnection = node.RightConnection,
+                            TopConnection = node.TopConnection,
+                            BottomConnection = node.BottomConnection,
+                            Position = node.Position
+                        }));
+                    }
+                    else if (trace == '|' && (from == Direction.Top || from == Direction.Bottom))
+                    {
+                        stack.Push((from, new SoftServeNode()
+                        {
+                            Value = '|',
+                            Type = NodeType.Trace,
+                            LeftConnection = node.LeftConnection,
+                            RightConnection = node.RightConnection,
+                            TopConnection = node.TopConnection,
+                            BottomConnection = node.BottomConnection,
+                            Position = node.Position
+                        }));
+                    }
+                    else if (trace == '7' && (from == Direction.Left || from == Direction.Bottom))
+                    {
+                        stack.Push((from, new SoftServeNode()
+                        {
+                            Value = '7',
+                            Type = NodeType.Trace,
+                            LeftConnection = node.LeftConnection,
+                            RightConnection = node.RightConnection,
+                            TopConnection = node.TopConnection,
+                            BottomConnection = node.BottomConnection,
+                            Position = node.Position
+                        }));
+                    }
+                    else if (trace == 'F' && (from == Direction.Right || from == Direction.Bottom))
+                    {
+                        stack.Push((from, new SoftServeNode()
+                        {
+                            Value = 'F',
+                            Type = NodeType.Trace,
+                            LeftConnection = node.LeftConnection,
+                            RightConnection = node.RightConnection,
+                            TopConnection = node.TopConnection,
+                            BottomConnection = node.BottomConnection,
+                            Position = node.Position
+                        }));
+                    }
+                    else if (trace == 'J' && (from == Direction.Left || from == Direction.Top))
+                    {
+                        stack.Push((from, new SoftServeNode()
+                        {
+                            Value = 'J',
+                            Type = NodeType.Trace,
+                            LeftConnection = node.LeftConnection,
+                            RightConnection = node.RightConnection,
+                            TopConnection = node.TopConnection,
+                            BottomConnection = node.BottomConnection,
+                            Position = node.Position
+                        }));
+                    }
+                    else if (trace == 'L' && (from == Direction.Right || from == Direction.Top))
+                    {
+                        stack.Push((from, new SoftServeNode()
+                        {
+                            Value = 'L',
+                            Type = NodeType.Trace,
+                            LeftConnection = node.LeftConnection,
+                            RightConnection = node.RightConnection,
+                            TopConnection = node.TopConnection,
+                            BottomConnection = node.BottomConnection,
+                            Position = node.Position
+                        }));
+                    }
+                }
+            }
+            else if (node.Type == NodeType.Trace)
+            {
+                visited.Add(node);
+
+                if (
+                    node.LeftConnectionStatus == ConnectionStatus.Connected
+                    && node.LeftConnection != null
+                    && node.LeftConnection.RightConnectionStatus != ConnectionStatus.Obstructed
+                    && from != Direction.Left)
+                {
+                    SoftServeNode nextNode = nodes[new Coordinates(node.Position.X - 1, node.Position.Y)];
+                    from = Direction.Right;
+
+                    stack.Push((from, nextNode));
+                }
+                else if (
+                    node.TopConnectionStatus == ConnectionStatus.Connected
+                    && node.TopConnection != null
+                    && node.TopConnection.BottomConnectionStatus != ConnectionStatus.Obstructed
+                    && from != Direction.Top)
+                {
+                    SoftServeNode nextNode = nodes[new Coordinates(node.Position.X, node.Position.Y - 1)];
+                    from = Direction.Bottom;
+
+                    stack.Push((from, nextNode));
+                }
+                else if (
+                    node.RightConnectionStatus == ConnectionStatus.Connected
+                    && node.RightConnection != null
+                    && node.RightConnection.LeftConnectionStatus != ConnectionStatus.Obstructed
+                    && from != Direction.Right)
+                {
+                    SoftServeNode nextNode = nodes[new Coordinates(node.Position.X + 1, node.Position.Y)];
+                    from = Direction.Left;
+
+                    stack.Push((from, nextNode));
+                }
+                else if (
+                    node.BottomConnectionStatus == ConnectionStatus.Connected
+                    && node.BottomConnection != null
+                    && node.BottomConnection.TopConnectionStatus != ConnectionStatus.Obstructed
+                    && from != Direction.Bottom)
+                {
+                    SoftServeNode nextNode = nodes[new Coordinates(node.Position.X, node.Position.Y + 1)];
+                    from = Direction.Top;
+
+                    stack.Push((from, nextNode));
+                }
+            }
+
+        }
         return false;
     }
 
