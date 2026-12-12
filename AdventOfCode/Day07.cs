@@ -104,13 +104,13 @@ internal class Day07 : BaseDay
         Coordinates result = GetCoordinates(x, dictionary, visited);
         */
 
-        Direction[] directions = _input.Select(Direction.Parse).ToArray();
+        var directions = _input.Select(Direction.Parse).ToList();
         Coordinates result = Visit(directions, "X");
 
         return new ValueTask<string>(result == null ? "not found" : $"{result.X},{result.Y}");
     }
 
-    private Coordinates Visit(Direction[] directions, string target)
+    private Coordinates Visit(List<Direction> directions, string target)
     {
         Dictionary<string, Coordinates> positions = new Dictionary<string, Coordinates>();
 
@@ -120,11 +120,62 @@ internal class Day07 : BaseDay
             positions[coordinate.Location] = new Coordinates(coordinate.X, coordinate.Y);
         }
 
+        var betweens = directions.Where(d => d.Type == DirectionType.Between).ToList();
+        foreach (var a in betweens)
+        {
+            foreach (var b in betweens)
+            {
+                if (a.Location == b.Location && a.To == b.To && a.From != b.From)
+                {
+                    //Console.WriteLine($"{a.From}={b.From}");
+                    var offset = new Direction(
+                        $"{a.From} is 0,0 from {b.From}",
+                        a.From,
+                        DirectionType.Offset,
+                        0,
+                        0,
+                        b.From,
+                        null
+                    );
+                    directions.Add(offset); 
+                }
+                if (a.Location == b.Location && a.From == b.From && a.To != b.To)
+                {
+                    //Console.WriteLine($"{a.To}={b.To}");
+                    var offset = new Direction(
+                        $"{a.To} is 0,0 from {b.To}",
+                        a.To,
+                        DirectionType.Offset,
+                        0,
+                        0,
+                        b.To,
+                        null
+                    );
+                    directions.Add(offset);
+                }
+
+                if (a.To == b.To && a.From == b.From && a.Location != b.Location)
+                {
+                    //Console.WriteLine($"{a.Location}={b.Location}");
+                    var offset = new Direction(
+                        $"{a.Location} is 0,0 from {b.Location}",
+                        a.Location,
+                        DirectionType.Offset,
+                        0,
+                        0,
+                        b.Location,
+                        null
+                    );
+                    directions.Add(offset);
+                }
+            }
+        }
+
         bool changeMade = false;
         do
         {
             changeMade = false;
-            var offsets = directions.Where(d => d.Type == DirectionType.Offset);
+            var offsets = directions.Where(d => d.Type == DirectionType.Offset).ToList();
             foreach (var offset in offsets)
             {
                 if (positions.ContainsKey(offset.From) && !positions.ContainsKey(offset.Location))
@@ -140,7 +191,6 @@ internal class Day07 : BaseDay
                     changeMade = true;
                 }
             }
-            var betweens = directions.Where(d => d.Type == DirectionType.Between);
             foreach (var between in betweens)
             {
                 if (positions.ContainsKey(between.From) && positions.ContainsKey(between.To) && !positions.ContainsKey(between.Location))
@@ -171,10 +221,24 @@ internal class Day07 : BaseDay
                     positions[between.From] = new Coordinates(positionTo.X + 2 * positionLocation.X, positionTo.Y + 2 * positionLocation.Y);
                     changeMade = true;
                 }
+                /*if (offsets.Any(x => x.Location == between.To && (x.From == between.Location || x.From == between.From))
+                        || offsets.Any(x => x.From == between.To && (x.Location == between.Location || x.Location == between.From)))
+                {
+                    Console.WriteLine("smth");
+                }
+                if (offsets.Any(x => x.Location == between.Location && (x.From == between.To || x.From == between.From))
+                        || offsets.Any(x => x.From == between.Location && (x.Location == between.To || x.Location == between.From)))
+                {
+                    Console.WriteLine("smth");
+                }
+                if (offsets.Any(x => x.Location == between.From && (x.From == between.To || x.From == between.Location))
+                        || offsets.Any(x => x.From == between.From && (x.Location == between.To || x.Location == between.Location)))
+                {
+                    Console.WriteLine("smth");
+                }*/
             }
         }
         while (changeMade);
-
 
         if (positions.ContainsKey(target))
         {
