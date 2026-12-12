@@ -1,4 +1,5 @@
-﻿using System.Text.RegularExpressions;
+﻿using AdventOfCodeDay10;
+using System.Text.RegularExpressions;
 
 namespace AdventOfCode;
 
@@ -19,12 +20,15 @@ internal class Day07 : BaseDay
 
         Coordinates result = GetCoordinates(shovel, dictionary, new Stack<string>());
 
-        return new ValueTask<string>($"{result.X},{result.Y}");
+        //Direction[] directions = _input.Select(Direction.Parse).ToArray();
+        //Coordinates result = Visit(directions, "SHOVEL");
+
+        return new ValueTask<string>(result == null ? "not found" : $"{result.X},{result.Y}");
     }
 
     public override ValueTask<string> Solve_2()
     {
-        var dictionary = _input.Select(Direction.Parse).GroupBy(x => x.Location)
+        /*var dictionary = _input.Select(Direction.Parse).GroupBy(x => x.Location)
             .ToDictionary(x => x.Key, y => new Node(y.First().Location, null, y.ToList()));
 
         var offsets = dictionary.Values.SelectMany(x => x.Directions.Where(y => y.Type == DirectionType.Offset)).ToList();
@@ -98,8 +102,114 @@ internal class Day07 : BaseDay
 
         var visited = new Stack<string>();
         Coordinates result = GetCoordinates(x, dictionary, visited);
+        */
+
+        Direction[] directions = _input.Select(Direction.Parse).ToArray();
+        Coordinates result = Visit(directions, "X");
 
         return new ValueTask<string>(result == null ? "not found" : $"{result.X},{result.Y}");
+    }
+
+    private Coordinates Visit(Direction[] directions, string target)
+    {
+        Dictionary<string, Coordinates> positions = new Dictionary<string, Coordinates>();
+
+        var coordinates = directions.Where(d => d.Type == DirectionType.Coordinates);
+        foreach (var coordinate in coordinates)
+        {
+            positions[coordinate.Location] = new Coordinates(coordinate.X, coordinate.Y);
+        }
+
+        bool changeMade = false;
+        do
+        {
+            changeMade = false;
+            var offsets = directions.Where(d => d.Type == DirectionType.Offset);
+            foreach (var offset in offsets)
+            {
+                if (positions.ContainsKey(offset.From) && !positions.ContainsKey(offset.Location))
+                {
+                    var fromPosition = positions[offset.From];
+                    positions[offset.Location] = new Coordinates(fromPosition.X + offset.X, fromPosition.Y + offset.Y);
+                    changeMade = true;
+                }
+                if (positions.ContainsKey(offset.Location) && !positions.ContainsKey(offset.From))
+                {
+                    var locationPosition = positions[offset.Location];
+                    positions[offset.From] = new Coordinates(locationPosition.X - offset.X, locationPosition.Y - offset.Y);
+                    changeMade = true;
+                }
+            }
+            var betweens = directions.Where(d => d.Type == DirectionType.Between);
+            foreach (var between in betweens)
+            {
+                if (positions.ContainsKey(between.From) && positions.ContainsKey(between.To) && !positions.ContainsKey(between.Location))
+                {
+                    var positionFrom = positions[between.From];
+                    var positionTo = positions[between.To];
+
+                    int newX = positionFrom.X > positionTo.X ? positionTo.X + (positionFrom.X - positionTo.X) / 2
+                        : positionFrom.X + (positionTo.X - positionFrom.X) / 2;
+                    int newY = positionFrom.Y > positionTo.Y ? positionTo.Y + (positionFrom.Y - positionTo.Y) / 2
+                        : positionFrom.Y + (positionTo.Y - positionFrom.Y) / 2;
+                    positions[between.Location] = new Coordinates(newX, newY);
+                    changeMade = true;
+                }
+                if (positions.ContainsKey(between.From) && positions.ContainsKey(between.Location) && !positions.ContainsKey(between.To))
+                {
+                    var positionFrom = positions[between.From];
+                    var positionLocation = positions[between.Location];
+
+                    positions[between.To] = new Coordinates(positionFrom.X + 2 * positionLocation.X, positionFrom.Y + 2 * positionLocation.Y);
+                    changeMade = true;
+                }
+                if (positions.ContainsKey(between.To) && positions.ContainsKey(between.Location) && !positions.ContainsKey(between.From))
+                {
+                    var positionTo = positions[between.To];
+                    var positionLocation = positions[between.Location];
+
+                    positions[between.From] = new Coordinates(positionTo.X + 2 * positionLocation.X, positionTo.Y + 2 * positionLocation.Y);
+                    changeMade = true;
+                }
+            }
+        }
+        while (changeMade);
+
+
+        var betweens2 = directions.Where(d => d.Type == DirectionType.Between).ToList();
+
+        List<Coordinates> line = new List<Coordinates>();
+        foreach (var a in betweens2)
+        {
+            foreach (var b in betweens2)
+            {
+                if (a.Location == b.From && a.To == b.Location)
+                {
+                    Console.WriteLine($"{a.Location} {a.To} {b.To}");
+                }
+                if (a.Location == b.To && a.To == b.Location)
+                {
+                    Console.WriteLine($"{a.Location} {a.To} {b.From}");
+                }
+
+
+
+                if (a.Location == b.From && a.From == b.Location)
+                {
+                    Console.WriteLine($"{a.Location} {a.From} {b.From}");
+                }
+                if (a.Location == b.To && a.From == b.Location)
+                {
+                    Console.WriteLine($"{a.Location} {a.From} {b.To}");
+                }
+            }
+        }
+
+        if (positions.ContainsKey(target))
+        {
+            return positions[target];
+        }
+        return null;
     }
 
     private Coordinates GetCoordinates(Node node, Dictionary<string, Node> nodes, Stack<string> visited)
