@@ -176,35 +176,6 @@ internal class Day07 : BaseDay
         while (changeMade);
 
 
-        var betweens2 = directions.Where(d => d.Type == DirectionType.Between).ToList();
-
-        List<Coordinates> line = new List<Coordinates>();
-        foreach (var a in betweens2)
-        {
-            foreach (var b in betweens2)
-            {
-                if (a.Location == b.From && a.To == b.Location)
-                {
-                    Console.WriteLine($"{a.Location} {a.To} {b.To}");
-                }
-                if (a.Location == b.To && a.To == b.Location)
-                {
-                    Console.WriteLine($"{a.Location} {a.To} {b.From}");
-                }
-
-
-
-                if (a.Location == b.From && a.From == b.Location)
-                {
-                    Console.WriteLine($"{a.Location} {a.From} {b.From}");
-                }
-                if (a.Location == b.To && a.From == b.Location)
-                {
-                    Console.WriteLine($"{a.Location} {a.From} {b.To}");
-                }
-            }
-        }
-
         if (positions.ContainsKey(target))
         {
             return positions[target];
